@@ -1,17 +1,23 @@
 #!/usr/bin/env bash
 
-# The battery percentage required for 'balanced' mode to be used when charging.
-# This value must be lower than 'THRESHOLD_FOR_PERFORMANCE_MODE'.
-# Set this to '0' to use 'balanced' mode when charging, until 'THRESHOLD_FOR_PERFORMANCE_MODE' is reached.
-THRESHOLD_FOR_BALANCED_MODE=0
+# The battery percentage above which 'balanced' mode is used while discharging.
+# Set this to '101' to always use 'power-saver' mode while discharging.
+# Set this to '0' to always use 'balanced' mode while discharging.
+THRESHOLD_FOR_BALANCED_MODE_WHILE_DISCHARGING=30
 
-# The battery percentage required for 'performance' mode to be used (if available) when charging.
-# This value must be higher than 'THRESHOLD_FOR_BALANCED_MODE'.
-# Set this to '100' to only use 'balanced' mode when charging past 'THRESHOLD_FOR_BALANCED_MODE'.
-THRESHOLD_FOR_PERFORMANCE_MODE=5
+# The battery percentage above which 'balanced' mode is used while charging.
+# MUST be lower than 'THRESHOLD_FOR_PERFORMANCE_MODE_WHILE_CHARGING'.
+# Set this to '0' to never use 'power-saver' mode while charging.
+THRESHOLD_FOR_BALANCED_MODE_WHILE_CHARGING=0
 
-# Note that 'performance' mode is not available on all devices. Run 'powerprofilesctl list' to see the available modes for the device.
-# If 'performance' mode is not available on the device, this script will (hopefully) only use 'balanced' and 'power-saving' mode without issues.
+# The battery percentage above which 'performance' mode is used (if available) while charging.
+# MUST be higher than 'THRESHOLD_FOR_BALANCED_MODE_WHILE_CHARGING'.
+# Set this to '1' and 'THRESHOLD_FOR_BALANCED_MODE_WHILE_CHARGING' to '0' to always use 'performance' mode while charging.
+# Set this to '100' to never use 'performance' mode while charging.
+THRESHOLD_FOR_PERFORMANCE_MODE_WHILE_CHARGING=5
+
+# Note that 'performance' mode isn't available on all devices. Run 'powerprofilesctl list' to see the available modes for the device.
+# If 'performance' mode isn't available on the device, this script will (hopefully) only use 'balanced' and 'power-saver' mode without issues.
 
 # How frequently, in seconds, this script should check the battery percentage and charging/discharging state.
 SLEEP_INTERVAL=10
@@ -41,8 +47,11 @@ battery_threshold_met() {
 
 check_dependencies
 
-powerprofilesctl list | grep -q "performance"
-performance_mode_available=$?
+if powerprofilesctl list | grep -q "performance"; then
+    performance_mode_available=0
+else
+    performance_mode_available=1
+fi
 
 ppd_mode=$(powerprofilesctl get)
 last_used_mode="$ppd_mode"
@@ -55,15 +64,19 @@ while [[ "$last_used_mode" == "$ppd_mode" ]]; do # Exit loop if mode is manually
 
     desired_mode="$ppd_mode"
 
-    if ([[ "$charging_state" == "discharging" ]] || ! battery_threshold_met "$THRESHOLD_FOR_BALANCED_MODE"); then
+    if [[ "$charging_state" == "discharging" ]]; then
+        
+        if battery_threshold_met "$THRESHOLD_FOR_BALANCED_MODE_WHILE_DISCHARGING"; then
+            desired_mode="balanced"
+        else
+            desired_mode="power-saver"
+        fi
 
-        desired_mode="power-saver"
-
-    elif [[ "$charging_state" == "charging" && "$performance_mode_available" -eq 0 ]] && battery_threshold_met "$THRESHOLD_FOR_PERFORMANCE_MODE"; then
+    elif [[ "$charging_state" == "charging" && "$performance_mode_available" -eq 0 ]] && battery_threshold_met "$THRESHOLD_FOR_PERFORMANCE_MODE_WHILE_CHARGING"; then
 
         desired_mode="performance"
 
-    elif [[ "$charging_state" == "charging" ]] && battery_threshold_met "$THRESHOLD_FOR_BALANCED_MODE"; then
+    elif [[ "$charging_state" == "charging" ]] && battery_threshold_met "$THRESHOLD_FOR_BALANCED_MODE_WHILE_CHARGING"; then
 
         desired_mode="balanced"
     fi
@@ -73,7 +86,7 @@ while [[ "$last_used_mode" == "$ppd_mode" ]]; do # Exit loop if mode is manually
         last_used_mode="$desired_mode"
     fi
 
-    sleep $SLEEP_INTERVAL
+    sleep "$SLEEP_INTERVAL"
     ppd_mode=$(powerprofilesctl get)
 
 done
