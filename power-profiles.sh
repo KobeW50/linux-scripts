@@ -61,6 +61,10 @@ last_used_mode="$ppd_mode"
 while [[ "$last_used_mode" == "$ppd_mode" ]]; do # Exit loop if mode is manually changed
 
     charging_state=$(upower --show-info /org/freedesktop/UPower/devices/battery_BAT0 | awk '/state:/ {print $2}')
+    
+    if [[ "$charging_state" == "fully-charged" || "$charging_state" == "pending-charge" ]]; then
+        charging_state="charging"
+    fi
 
     desired_mode="$ppd_mode"
 
@@ -77,6 +81,10 @@ while [[ "$last_used_mode" == "$ppd_mode" ]]; do # Exit loop if mode is manually
         desired_mode="performance"
 
     elif [[ "$charging_state" == "charging" ]] && battery_threshold_met "$THRESHOLD_FOR_BALANCED_MODE_WHILE_CHARGING"; then
+
+        desired_mode="balanced"
+
+    else # Catch other potential charging states (ie: 'pending-discharge', 'empty', 'unknown')
 
         desired_mode="balanced"
     fi
