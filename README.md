@@ -40,7 +40,7 @@ sudo mv 30-manage-tailscale.sh /etc/NetworkManager/dispatcher.d/
 
 ### [power-profiles.sh](/power-profiles.sh)
 
-This script dynamically sets the power-profiles-daemon mode depending on whether the device is charging and its current battery percentage. It runs in the background and periodically checks if the charging/discharging state and battery percentage have changed. The script stops running if you manually change the power-profiles-daemon mode. The script's default behavior can easily be changed by modifying variables at the beginning of the script.
+This script dynamically sets the power-profiles-daemon mode depending on whether the device is charging and its current battery percentage. It runs in the background and periodically checks if the charging/discharging state and battery percentage have changed, and it stops running if you manually change the power-profiles-daemon mode. The script's default behavior can easily be changed by modifying variables at the beginning of the script.
 
 **Default behavior**:
 - `balanced` mode is used while discharging until the battery falls under 30%, at which point `power-saver` mode is used
