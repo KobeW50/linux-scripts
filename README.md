@@ -2,7 +2,7 @@
 
 This repository contains my Linux scripts that are good enough for general use by others. The scripts in this README are arranged top-to-bottom from complex (high potential value) to very simple (you could easily write these on your own). Also check out my [Nemo actions repository](https://github.com/KobeW50/nemo-actions).
 
-**Note that I am new to Linux and scripting. Use these at your own risk.**
+**Note that AI did help me create some of these scripts. However, I am always skeptical and carefully review AI output. Use at your own risk.**
 
 Please open an issue if you found bugs, have questions, or want to contribute. Thanks :)
 ___
