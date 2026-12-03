@@ -1,4 +1,4 @@
-# Linux Scripts
+# Info
 
 This repository contains my Linux scripts that are good enough for general use by others. The scripts in this README are arranged top-to-bottom from complex (high potential value) to very simple (you could easily write these on your own). Also check out my [Nemo actions repository](https://github.com/KobeW50/nemo-actions).
 
