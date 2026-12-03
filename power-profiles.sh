@@ -64,6 +64,8 @@ while [[ "$last_used_mode" == "$ppd_mode" ]]; do # Exit loop if mode is manually
     
     if [[ "$charging_state" == "fully-charged" || "$charging_state" == "pending-charge" ]]; then
         charging_state="charging"
+    elif [[ "$charging_state" == "pending-discharge" ]]; then
+        charging_state="discharging"
     fi
 
     desired_mode="$ppd_mode"
@@ -84,7 +86,7 @@ while [[ "$last_used_mode" == "$ppd_mode" ]]; do # Exit loop if mode is manually
 
         desired_mode="balanced"
 
-    else # Catch other potential charging states (ie: 'pending-discharge', 'empty', 'unknown')
+    else # Catch other potential charging states (ie: 'empty', 'unknown')
 
         desired_mode="balanced"
     fi
