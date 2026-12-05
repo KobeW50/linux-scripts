@@ -34,7 +34,7 @@ check_dependencies() {
 
 battery_threshold_met() {
     threshold="$1"
-    battery_percentage=$(upower --show-info /org/freedesktop/UPower/devices/battery_BAT0 | awk '/percentage:/ {print $2}')
+    battery_percentage=$(upower --show-info "$battery" | awk '/percentage:/ {print $2}')
     battery_percentage="${battery_percentage%\%}" # Remove trailing '%'
 
     if [ $battery_percentage -gt $threshold ]; then
@@ -53,6 +53,12 @@ else
     performance_mode_available=1
 fi
 
+battery=$(upower --enumerate | awk '/battery_BAT/ {print; exit}')
+
+if [ -z "$battery" ]; then
+    exit 1
+fi
+
 ppd_mode=$(powerprofilesctl get)
 last_used_mode="$ppd_mode"
 
@@ -60,7 +66,7 @@ last_used_mode="$ppd_mode"
 
 while [[ "$last_used_mode" == "$ppd_mode" ]]; do # Exit loop if mode is manually changed
 
-    charging_state=$(upower --show-info /org/freedesktop/UPower/devices/battery_BAT0 | awk '/state:/ {print $2}')
+    charging_state=$(upower --show-info "$battery" | awk '/state:/ {print $2}')
     
     if [[ "$charging_state" == "fully-charged" || "$charging_state" == "pending-charge" ]]; then
         charging_state="charging"
