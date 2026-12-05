@@ -32,10 +32,24 @@ check_dependencies() {
 }
 
 
+test_charging_state() {
+
+    case "$charging_state" in
+        discharging|pending-discharge)              return 0 ;;
+        charging|fully-charged|pending-charge)      return 1 ;;
+        *)                                          return 2 ;;
+    esac
+
+}
+
+
 battery_threshold_met() {
     threshold="$1"
-    battery_percentage=$(upower --show-info "$battery" | awk '/percentage:/ {print $2}')
-    battery_percentage="${battery_percentage%\%}" # Remove trailing '%'
+
+    # Exit script if battery percentage isn't pure digits
+    case $battery_percentage in 
+        ''|*[!0-9]*)        exit 1 ;;
+    esac
 
     if [ $battery_percentage -gt $threshold ]; then
         return 0
@@ -66,17 +80,17 @@ last_used_mode="$ppd_mode"
 
 while [[ "$last_used_mode" == "$ppd_mode" ]]; do # Exit loop if mode is manually changed
 
-    charging_state=$(upower --show-info "$battery" | awk '/state:/ {print $2}')
-    
-    if [[ "$charging_state" == "fully-charged" || "$charging_state" == "pending-charge" ]]; then
-        charging_state="charging"
-    elif [[ "$charging_state" == "pending-discharge" ]]; then
-        charging_state="discharging"
-    fi
-
     desired_mode="$ppd_mode"
 
-    if [[ "$charging_state" == "discharging" ]]; then
+    # Store battery % and charging state output from upower in variables
+    read -r battery_percentage charging_state \
+    <<<"$(upower --show-info "$battery" \
+    | awk '/percentage:/ {gsub(/%/,"",$2); p=$2} /state:/ {s=$2} END {print p, s}')"
+    
+    test_charging_state
+    status=$?
+
+    if [[ "$status" == "0" ]]; then
         
         if battery_threshold_met "$THRESHOLD_FOR_BALANCED_MODE_WHILE_DISCHARGING"; then
             desired_mode="balanced"
@@ -84,18 +98,26 @@ while [[ "$last_used_mode" == "$ppd_mode" ]]; do # Exit loop if mode is manually
             desired_mode="power-saver"
         fi
 
-    elif [[ "$charging_state" == "charging" && "$performance_mode_available" -eq 0 ]] && battery_threshold_met "$THRESHOLD_FOR_PERFORMANCE_MODE_WHILE_CHARGING"; then
+    elif [[ "$status" == "1" ]]; then
 
-        desired_mode="performance"
+        if battery_threshold_met "$THRESHOLD_FOR_PERFORMANCE_MODE_WHILE_CHARGING" \
+           && [[ "$performance_mode_available" -eq 0 ]]; then
+            
+            desired_mode="performance"
 
-    elif [[ "$charging_state" == "charging" ]] && battery_threshold_met "$THRESHOLD_FOR_BALANCED_MODE_WHILE_CHARGING"; then
+        elif battery_threshold_met "$THRESHOLD_FOR_BALANCED_MODE_WHILE_CHARGING"; then
+            
+            desired_mode="balanced"
 
-        desired_mode="balanced"
+        else
+            desired_mode="power-saver"
+        fi
 
     else # Catch other potential charging states (ie: 'empty', 'unknown')
 
         desired_mode="balanced"
     fi
+
 
     if [[ "$ppd_mode" != "$desired_mode" ]]; then
         powerprofilesctl set "$desired_mode"
