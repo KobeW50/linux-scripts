@@ -46,7 +46,7 @@ This script dynamically sets the power-profiles-daemon mode depending on whether
 - `balanced` mode is used while discharging until the battery falls under 30%, at which point `power-saver` mode is used
 - `performance` mode is used while charging, unless the device doesn't support `performance` mode or if the battery is below 5%
 
-One day I may simplify this script by using `udev` instead.
+If you use Cinnamon, consider using [this applet](https://cinnamon-spices.linuxmint.com/applets/view/447) instead.
 
 **Using the script:**
 ``` shell
